@@ -1,0 +1,77 @@
+Memory dump for project: ClaudeSudoku
+Date: 2026-01-08
+
+Purpose
+- Snapshot of the current repository state, runtime facts, and next debugging steps so a future session (or human) can pick up quickly.
+- Note: the assistant cannot retain state across sessions; this file preserves the context.
+
+High-level status
+- Build: CMake + MSVC — project builds successfully to the repository-relative path `build/Debug/sudoku.exe`.
+- Runtime: executable starts, creates window, loads an embedded font (from the `assets/` folder) or a system fallback, and enters the main loop. Recent runs showed the app opening and writing debug logs.
+- Logging: runtime log at `sudoku_debug.log` (repo root) captures debug lines, font loads, loop iterations, and manual verification notes.
+
+Key files & recent changes
+- `src/main.cpp`: Main UI/event loop. Recent edits include logging to `sudoku_debug.log`, puzzle loader using `assets/puzzles.txt`, regenerate/new-puzzle button, fixed-cell tracking (`fixed`), per-cell notes and `removeLastNote()` semantics, and added try/catch around the main body for logging uncaught exceptions.
+- `src/Sudoku.cpp` / `src/Sudoku.h`: Core logic and note-order support (`m_noteOrder`, `removeLastNote()`, `toggleNote()` updates order).
+- `assets/puzzles.txt`: ~20 puzzles available; used as a startup source when present.
+- `sudoku_debug.log`: Runtime log; contains recent startup and loop messages.
+
+How to reproduce (commands)
+- Configure (if needed):
+  - If using `vcpkg`, provide its toolchain file when configuring CMake (example uses a placeholder path):
+
+    cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=/path/to/vcpkg/scripts/buildsystems/vcpkg.cmake -A x64
+
+  - Or point CMake to an installed SFML via `-DSFML_DIR=/path/to/SFML/share/SFML`.
+
+- Build (from repository root):
+
+  cmake --build build --config Debug
+
+- Run (relative path):
+
+  build\\Debug\\sudoku.exe
+
+- Inspect runtime log (repo root):
+
+  sudoku_debug.log
+
+Recent runtime observations
+- When launched, logs show: embedded font loaded from `assets/embedded_font.ttf` or a system fallback (logged generically as system font); the app enters the main loop and several loop iterations are recorded in `sudoku_debug.log`.
+- No uncaught exception was recorded by the top-level try/catch in recent runs. If a crash recurs, run under Visual Studio or `cdb/windbg` to capture a stack trace.
+
+Next suggested actions
+1. If a crash recurs, run under the Visual Studio debugger or a native debugger to capture a stack trace (open `build/Debug/sudoku.exe` in Visual Studio or attach with `cdb/windbg` to the running process).
+2. If not using a debugger, increase targeted logging (font loading, text creation, solver/generator areas) or temporarily disable any "minimal draw" bypass to exercise rendering code paths.
+3. Revisit hint-selection/hint UI logic if you re-enable it — earlier runs sometimes reported "no suitable hint cell".
+
+Notes for future sessions
+- The top-level try/catch logs exceptions to `sudoku_debug.log` to aid diagnosis.
+- When editing `src/main.cpp`, verify brace balance and try/catch placement; previous edits caused compile errors when braces mismatched.
+- If linker errors like LNK1168 appear, ensure no `sudoku.exe` process is running and stop it before rebuilding (e.g., `Get-Process -Name sudoku -ErrorAction SilentlyContinue | Stop-Process -Force`).
+
+Where to look first
+- `sudoku_debug.log` for recent runtime traces.
+- `src/main.cpp` for the UI loop, event handling, and recent edits.
+- `assets/` for embedded font (`embedded_font.ttf`) and `puzzles.txt`.
+
+Last session summary (actions taken in last interactive session)
+- Configured CMake (used a `vcpkg` toolchain when available) and generated build files in `build/`.
+- Built Debug: `cmake --build build --config Debug` → produced `build/Debug/sudoku.exe`.
+- Ran the executable (repo-relative): `build\\Debug\\sudoku.exe` and monitored `sudoku_debug.log` which recorded startup and loop iterations.
+
+Sanitization notes
+- Removed absolute system-specific paths (e.g., direct references to system or user-specific locations) and replaced them with portable placeholders or repository-relative paths.
+- No credentials, usernames, or other sensitive system data are included in this file.
+
+Next-session checklist (minimal)
+1. Ensure `vcpkg` is installed or SFML is available and set `CMAKE_TOOLCHAIN_FILE` or `SFML_DIR` as appropriate.
+2. From repo root, run:
+
+  cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=/path/to/vcpkg/scripts/buildsystems/vcpkg.cmake -A x64
+  cmake --build build --config Debug
+  build\\Debug\\sudoku.exe
+
+3. If the window does not appear, check `sudoku_debug.log` and verify there is no running `sudoku.exe` process.
+
+End of dump.

@@ -39,3 +39,7 @@
 
 # debug information files
 *.dwo
+
+# Ignore CMake build output
+build/
+sudoku_debug.log
